@@ -6,6 +6,7 @@ anti-collision, level and material monitoring, and industrial automation.
 
 - Website: https://simanlaser.com
 - Product index: https://simanlaser.com/collections/all
+- Product manuals: https://simanlaser.com/pages/downloads
 - Contact: simanchuangan@gmail.com
 
 ## Modules
@@ -18,75 +19,141 @@ anti-collision, level and material monitoring, and industrial automation.
 | [SDDM](https://simanlaser.com/products/2000m-tof-laser-distance-sensor-module) | 800–2000 m | UART | long-range outdoor, crane, port equipment |
 | [SDD](https://simanlaser.com/products/5m-laser-distance-sensor-module-digital-display) | 0.2–5 m | RS485 / 4–20 mA / NPN+PNP | machine positioning, IP65 housing |
 
+Full electrical and optical specifications are on each product page. Values above are nominal
+and must be confirmed against the current datasheet.
 
 ## Choosing a module
 
 - **Inside a product, tight space, low power** → SDM20 or SDM50 (I²C keeps the pin count low).
-- **High sampling rate on a machine** → SDFM50 (UART, up to 10 kHz class).
+- **High sampling rate on a machine** → SDFM series (UART, up to 10 kHz class).
 - **Hundreds of metres, outdoor** → SDDM (long range, 905 nm Class 1).
 - **Standalone industrial housing, analog or relay output** → SDD (RS485 / 4–20 mA, IP65).
-Full catalogue: [ranging modules](https://simanlaser.com/collections/ranging-modules) · [distance meters](https://simanlaser.com/collections/distance-meters) · [3D LiDAR](https://simanlaser.com/collections/lidar)
+
+Full catalogue: [ranging modules](https://simanlaser.com/collections/ranging-modules) ·
+[distance meters](https://simanlaser.com/collections/distance-meters) ·
+[3D LiDAR](https://simanlaser.com/collections/lidar)
+
 ## Wiring
 
-All modules run from a low-voltage DC supply and output distance over a serial interface.
-Check the datasheet for the exact supply range, connector pinout and baud rate before
-powering up. Never exceed the rated supply voltage.
+All modules run from a low-voltage DC supply and output distance over a UART or I²C interface.
+Check the [product manuals](https://simanlaser.com/pages/downloads) for the exact supply range,
+connector pinout and baud rate before powering up. Never exceed the rated supply voltage.
+Most UART modules use **3.3 V TTL logic** — add a level shifter on SDA/SCL and UART lines
+when connecting to a 5 V Arduino Uno.
 
 ## Arduino — UART example
 
 ```cpp
 #include <SoftwareSerial.h>
 
-// Connect module TX -> Arduino pin 10, module RX -> Arduino pin 11
+// Connect module TX -> Arduino pin 10, module RX -> Arduino pin 11 (3.3 V logic)
 SoftwareSerial sensor(10, 11);
 
 void setup() {
   Serial.begin(115200);
-  sensor.begin(115200);   // confirm baud rate in the datasheet
+  sensor.begin(460800);   // SDM20 / SDM50 default; SDAM default is 921600 bps
 }
 
 void loop() {
   while (sensor.available()) {
-    Serial.write(sensor.read());   // module streams distance frames
+    Serial.write(sensor.read());   // frame: 0x5C + 2-byte little-endian distance (mm) + checksum
   }
 }
 ```
 
-## Arduino — I²C skeleton
+## I²C examples (verified against the official manuals)
+
+All modules return distance as a 2-byte **big-endian** value in **millimetres**,
+read starting at register `0x00` (high byte) and `0x01` (low byte).
+
+| Model | 7-bit address | Register `0x02` | ID register `0x03` |
+|---|---|---|---|
+| [SDM20](https://simanlaser.com/products/20m-tof-laser-distance-sensor-module), [SDM50](https://simanlaser.com/products/50m-tof-laser-distance-sensor-module) | `0x52` | 1 = laser on, 0 = off | `0x4A` |
+| [SDAM](https://simanlaser.com/products/sdam-miniature-laser-distance-sensor-module) | `0x51` | 1 = start measurement, 0 = stop | `0x3B` |
+
+I²C clock up to 400 kHz (SDM20 / SDM50). SDAM requires both 3.3 V supply pins (Pin 1 and Pin 2)
+and Pin 5 GPIO pulled up or floating to select I²C mode.
+
+### Arduino / ESP32 — SDM20 & SDM50
 
 ```cpp
+// SDM20 / SDM50 I2C distance readout — 7-bit address 0x52, 400 kHz max, distance in mm
+// Wiring: VCC->3V3 (SDM20: 3-3.6V; SDM50: 3.3-5V), GND->GND, SDA->SDA, SCL->SCL
 #include <Wire.h>
 
-// The 7-bit address and register map are listed in the datasheet.
-// Replace 0x00 with the address for your module.
-#define SENSOR_ADDR 0x00
+const uint8_t SENSOR_ADDR = 0x52;
+const uint8_t REG_DIST_H  = 0x00;
+const uint8_t REG_LASER   = 0x02;
+const uint8_t REG_ID      = 0x03;   // factory default 0x4A
+
+uint16_t readDistanceMm() {
+  Wire.beginTransmission(SENSOR_ADDR);
+  Wire.write(REG_DIST_H);
+  if (Wire.endTransmission(false) != 0) return 0xFFFF;
+  if (Wire.requestFrom(SENSOR_ADDR, (uint8_t)2) != 2) return 0xFFFF;
+  uint8_t hi = Wire.read();
+  uint8_t lo = Wire.read();
+  return ((uint16_t)hi << 8) | lo;
+}
 
 void setup() {
-  Wire.begin();
   Serial.begin(115200);
+  Wire.begin();
+  Wire.setClock(400000);
+
+  Wire.beginTransmission(SENSOR_ADDR);
+  Wire.write(REG_ID);
+  Wire.endTransmission(false);
+  Wire.requestFrom(SENSOR_ADDR, (uint8_t)1);
+  Serial.print("LiDAR ID (expect 0x4A): 0x");
+  Serial.println(Wire.read(), HEX);
+
+  Wire.beginTransmission(SENSOR_ADDR);
+  Wire.write(REG_LASER);
+  Wire.write(0x01);                  // laser on
+  Wire.endTransmission();
 }
 
 void loop() {
-  // Read the distance register block according to the datasheet.
-  delay(100);
+  uint16_t mm = readDistanceMm();
+  if (mm == 0xFFFF) {
+    Serial.println("I2C read failed");
+  } else if (mm == 20000 || mm == 50000) {
+    Serial.println("No target detected");   // 20000 = SDM20, 50000 = SDM50
+  } else {
+    Serial.print("Distance: ");
+    Serial.print(mm);
+    Serial.print(" mm / ");
+    Serial.print(mm / 1000.0, 3);
+    Serial.println(" m");
+  }
+  delay(50);
 }
 ```
+
+For **SDAM**, use address `0x51`, write `0x01` to `0x02` to start measurement, and check
+`0x03` for `0x3B`. See the [SDAM manual](https://simanlaser.com/pages/downloads) for pinout
+and frame-rate configuration.
 
 ## Raspberry Pi / ESP32
 
 Any 3.3 V UART works: connect module TX/RX to the board's UART pins, share ground,
 and read the byte stream in Python or in the Arduino core for ESP32.
+For I²C on Raspberry Pi / Linux, `smbus2` can read the same two distance registers
+with `bus.read_i2c_block_data(0x52, 0x00, 2)`.
 
 ## FAQ
 
-**Do you support custom housings or OEM integration?**
-Yes. Modules can be supplied as bare boards for embedding inside your own enclosure.Pinouts, protocol and register maps are in the [product manuals](https://simanlaser.com/pages/downloads)[integration FAQ](https://simanlaser.com/pages/faq)
+**Do you support custom housings or OEM integration?**&#8203;
+Yes. Modules can be supplied as bare boards for embedding inside your own enclosure.
+Pinouts, protocol and register maps are in the [product manuals](https://simanlaser.com/pages/downloads)
+and the [integration FAQ](https://simanlaser.com/pages/faq).
 
-**Can the module be used outdoors?**
+**Can the module be used outdoors?**&#8203;
 SDDM is the long-range outdoor option. For dusty or wet environments use a housing or
 window rated for the site conditions.
 
-**Do you provide sample code for a specific platform?**
+**Do you provide sample code for a specific platform?**&#8203;
 Open an issue with your board and interface, and we will add an example.
 
 ## License
