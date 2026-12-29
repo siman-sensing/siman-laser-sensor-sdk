@@ -12,14 +12,12 @@ anti-collision, level and material monitoring, and industrial automation.
 
 | Model | Range | Interface | Typical use |
 |---|---|---|---|
-| SDM20 | 0.05–20 m | I²C / UART | compact OEM integration, service robots |
-| SDM50 | 0.05–50 m | I²C / UART | robotics, level monitoring, positioning |
-| SDFM50 | 0.05–50 m | UART | high-rate industrial ranging |
-| SDDM | 4–1200 m | UART | long-range outdoor, crane, port equipment |
-| SDD | 0.05–5 m | RS485 / 4–20 mA / NPN+PNP | machine positioning, IP65 metal housing |
+| [SDM20](https://simanlaser.com/products/20m-tof-laser-distance-sensor-module) | 0.05–20 m | I²C / UART | compact OEM integration, service robots |
+| [SDM50](https://simanlaser.com/products/50m-tof-laser-distance-sensor-module) | 0.05–50 m | I²C / UART | robotics, level monitoring, positioning |
+| [SDFM series](https://simanlaser.com/products/1500m-long-range-laser-distance-sensor) | long range | UART | industrial long-range ranging |
+| [SDDM](https://simanlaser.com/products/2000m-tof-laser-distance-sensor-module) | 800–2000 m | UART | long-range outdoor, crane, port equipment |
+| [SDD](https://simanlaser.com/products/5m-laser-distance-sensor-module-digital-display) | 0.2–5 m | RS485 / 4–20 mA / NPN+PNP | machine positioning, IP65 housing |
 
-Full electrical and optical specifications are on each product page. Values above are
-nominal and must be confirmed against the current datasheet.
 
 ## Choosing a module
 
@@ -27,7 +25,7 @@ nominal and must be confirmed against the current datasheet.
 - **High sampling rate on a machine** → SDFM50 (UART, up to 10 kHz class).
 - **Hundreds of metres, outdoor** → SDDM (long range, 905 nm Class 1).
 - **Standalone industrial housing, analog or relay output** → SDD (RS485 / 4–20 mA, IP65).
-
+Full catalogue: [ranging modules](https://simanlaser.com/collections/ranging-modules) · [distance meters](https://simanlaser.com/collections/distance-meters) · [3D LiDAR](https://simanlaser.com/collections/lidar)
 ## Wiring
 
 All modules run from a low-voltage DC supply and output distance over a serial interface.
@@ -82,7 +80,7 @@ and read the byte stream in Python or in the Arduino core for ESP32.
 ## FAQ
 
 **Do you support custom housings or OEM integration?**
-Yes. Modules can be supplied as bare boards for embedding inside your own enclosure.
+Yes. Modules can be supplied as bare boards for embedding inside your own enclosure.Pinouts, protocol and register maps are in the [product manuals](https://simanlaser.com/pages/downloads)[integration FAQ](https://simanlaser.com/pages/faq)
 
 **Can the module be used outdoors?**
 SDDM is the long-range outdoor option. For dusty or wet environments use a housing or
