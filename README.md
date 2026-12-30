@@ -41,26 +41,51 @@ connector pinout and baud rate before powering up. Never exceed the rated supply
 Most UART modules use **3.3 V TTL logic** — add a level shifter on SDA/SCL and UART lines
 when connecting to a 5 V Arduino Uno.
 
-## Arduino — UART example
+## Arduino / ESP32 — UART example (complete frame decode)
+
+SDM10, SDM20 and SDM50 default to **460800 bps, 8N1, 3.3 V TTL UART** and stream
+4-byte frames continuously after power-up:
+
+| Byte | Meaning |
+|---|---|
+| `0` | Fixed frame header `0x5C` |
+| `1–2` | Distance in mm, **little-endian** (`low \| (high << 8)`), range 0–65535 |
+| `3` | Checksum = `~(byte1 + byte2) & 0xFF` |
+
+Example `5C 02 11 EC` = 4354 mm. No target: SDM10 outputs `65535`, SDM20 / SDM50
+output `20000`. Use a board with a spare **hardware UART** (Arduino Mega / Leonardo
+`Serial1`, ESP32 `Serial1`) — `SoftwareSerial` is not reliable at 460800 bps.
+
+Full ready-to-run sketch:
+[examples/uart/sdm10_sdm20_uart.ino](examples/uart/sdm10_sdm20_uart.ino)
 
 ```cpp
-#include <SoftwareSerial.h>
+#include <Arduino.h>
 
-// Connect module TX -> Arduino pin 10, module RX -> Arduino pin 11 (3.3 V logic)
-SoftwareSerial sensor(10, 11);
+const uint8_t HEADER = 0x5C;
+uint8_t frame[4], idx = 0;
 
 void setup() {
   Serial.begin(115200);
-  sensor.begin(460800);   // SDM20 / SDM50 default; SDAM default is 921600 bps
+  Serial1.begin(460800, SERIAL_8N1);   // SDM10 / SDM20 / SDM50 default
 }
 
 void loop() {
-  while (sensor.available()) {
-    Serial.write(sensor.read());   // frame: 0x5C + 2-byte little-endian distance (mm) + checksum
+  while (Serial1.available()) {
+    uint8_t b = (uint8_t)Serial1.read();
+    if (idx == 0 && b != HEADER) continue;
+    frame[idx++] = b;
+    if (idx < 4) continue;
+    uint8_t expected = (uint8_t)~(frame[1] + frame[2]);
+    if (frame[3] == expected) {
+      uint16_t mm = (uint16_t)frame[1] | ((uint16_t)frame[2] << 8);
+      if (mm != 65535 && mm != 20000) {
+        Serial.print(mm); Serial.println(" mm");
+      }
+    }
+    idx = 0;
   }
 }
-```
-
 ## I²C examples (verified against the official manuals)
 
 All modules return distance as a 2-byte **big-endian** value in **millimetres**,
