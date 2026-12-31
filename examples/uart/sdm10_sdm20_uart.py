@@ -50,7 +50,8 @@ def main():
 
 
 if __name__ == "__&#8203;main__":
-    try:
-        main()
-    except KeyboardInterrupt:
-        print("\nStopped.")
+try:
+    main()
+except KeyboardInterrupt:
+    print("\nStopped.")
+
