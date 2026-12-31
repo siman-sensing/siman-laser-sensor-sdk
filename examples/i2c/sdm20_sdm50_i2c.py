@@ -1,24 +1,56 @@
 #!/usr/bin/env python3
-"""SDM20 / SDM50 I2C readout on Raspberry Pi / Linux (pip install smbus2)."""
-import time
-from smbus2 import SMBus
+"""SIMAN SDM10 / SDM20 / SDM50 - UART TTL distance reader.
 
-ADDR = 0x52          # 7-bit factory default
-REG_DIST = 0x00      # 0x00 high byte, 0x01 low byte, unit mm
-REG_LASER = 0x02
-REG_ID = 0x03        # expected 0x4A
+460800 bps, 8N1, 3.3 V TTL
+Frame (4 bytes): 0x5C | low | high | checksum
+  distance (mm) = low | (high << 8)   (little-endian)
+  checksum      = ~(low + high) & 0xFF
+No target: SDM10 -> 65535, SDM20 / SDM50 -> 20000
+Requires: pip install pyserial
+"""
 
-with SMBus(1) as bus:  # /dev/i2c-1 on Raspberry Pi
-    print(f"LiDAR ID: 0x{bus.read_byte_data(ADDR, REG_ID):02X} (expect 0x4A)")
-    bus.write_byte_data(ADDR, REG_LASER, 0x01)
-    try:
+import sys
+import serial
+
+BAUD = 460800
+HEADER = 0x5C
+FRAME_LEN = 4
+NO_TARGET = (65535, 20000)
+
+
+def decode(frame):
+    if frame[0] != HEADER:
+        return None
+    if frame[3] != (~(frame[1] + frame[2])) & 0xFF:
+        return None
+    mm = frame[1] | (frame[2] << 8)
+    return None if mm in NO_TARGET else mm
+
+
+def main():
+    port = sys.argv[1] if len(sys.argv) > 1 else "/dev/ttyUSB0"
+    with serial.Serial(port, BAUD, bytesize=8, parity="N", stopbits=1, timeout=0.2) as s:
+        print(f"Reading {port} @ {BAUD} bps ... Ctrl+C to stop")
+        buf = bytearray()
         while True:
-            hi, lo = bus.read_i2c_block_data(ADDR, REG_DIST, 2)
-            mm = (hi << 8) | lo
-            if mm in (20000, 50000):
-                print("No target detected")
-            else:
-                print(f"Distance: {mm} mm ({mm / 1000.0:.3f} m)")
-            time.sleep(0.05)
+            buf.extend(s.read(64))
+            while len(buf) >= FRAME_LEN:
+                i = buf.find(HEADER)
+                if i < 0:
+                    buf.clear()
+                    break
+                if i:
+                    del buf[:i]
+                if len(buf) < FRAME_LEN:
+                    break
+                mm = decode(bytes(buf[:FRAME_LEN]))
+                del buf[:FRAME_LEN]
+                if mm is not None:
+                    print(f"{mm} mm / {mm / 1000:.3f} m")
+
+
+if __name__ == "__&#8203;main__":
+    try:
+        main()
     except KeyboardInterrupt:
-        bus.write_byte_data(ADDR, REG_LASER, 0x00)  # laser off
+        print("\nStopped.")
