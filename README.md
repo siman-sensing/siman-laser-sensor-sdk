@@ -17,7 +17,7 @@
 | [SDM02](https://simanlaser.com/products/sdm02-micro-laser-distance-module) | 1.8 m | ±10 mm | 50 Hz | UART + IO / I²C | 3.0–5.5 V DC | ultra-compact board-level ranging |
 | [SDF04](https://simanlaser.com/products/4m-high-precision-laser-distance-sensor) | 0.05–4 m (80%/10% reflectivity) | ±5 mm (2σ) | 1 Hz–1 kHz (100 Hz default) | RS485 / NPN+PNP | 9–30 V DC | IP67 LiDAR obstacle detection |
 | [SDD](https://simanlaser.com/products/5m-laser-distance-sensor-module-digital-display) | 0.05–5 m | ±20 mm | 1–2 kHz | RS485 / 4–20 mA / PNP+NPN | 12–24 V DC | digital display, machine positioning, IP65 |
-| [SDM10](https://simanlaser.com/products/9m-miniature-laser-distance-sensor-module) | 0.05–9 m (90%) / 0.05–5 m (10%) | ±5 cm (≤5 m) | 50 Hz | UART TTL | 4.5–5.5 V DC | ultra-low-power dToF OEM |
+| [9 m DTOF (SDM10)](https://simanlaser.com/products/9m-miniature-laser-distance-sensor-module) | 0.05–9 m (90%) / 0.05–5 m (10%) | ±5 cm (≤5 m) | 50 Hz | UART TTL | 4.5–5.5 V DC | ultra-low-power dToF OEM |
 | [SDAM](https://simanlaser.com/products/sdam-miniature-laser-distance-sensor-module) | 0.1–20 m | ±30 mm | 250 Hz | UART / I²C | see datasheet | miniature dToF OEM |
 | [SDAM-Luna](https://simanlaser.com/products/sdam-luna-20-m-dtof-laser-distance-sensor-module-uart-i2c) | 0.2–20 m (16 m @100 kLux) | ±3 cm (0.2–6 m), ±1% above | 50–250 fps (100 fps default) | UART 921600 bps / I²C (0x51) | 3.0–3.6 V DC | sunlight-tolerant dToF OEM |
 | [SDM20](https://simanlaser.com/products/20m-tof-laser-distance-sensor-module) | 0.05–20 m (90%) / 0.05–10 m (10%) | ±5 cm (≤5 m) | 200 Hz | UART / I²C | 3–3.6 V DC | compact OEM integration, service robots |
@@ -38,7 +38,7 @@ Full catalogue: [ranging modules](https://simanlaser.com/collections/ranging-mod
 
 ## Choosing a module
 
-- **Inside a product, tight space, low power** → SDM02, SDM10 or SDAM; SDM20 / SDM50 add I²C to keep the pin count low.
+- **Inside a product, tight space, low power** → SDM02, 9 m DTOF (SDM10) or SDAM; SDM20 / SDM50 add I²C to keep the pin count low.
 - **High sampling rate on a machine** → SDFM series (UART, 100–1500 m, ±10 cm, max 10 kHz, 9–36 V DC).
 - **Millimetre-level short range or IP67 housing** → SDF04 (0.05–4 m, ±5 mm), SDD (0.05–5 m, ±20 mm, 1–2 kHz) or SDE series (50 m, 2 kHz, IP65).
 - **Dusty or wet level monitoring** → SMW05 millimeter-wave radar (0.2–15 m, ±5 mm, 9–30 V DC).
@@ -53,7 +53,7 @@ Most UART modules use **3.3 V TTL logic** — add a level shifter on SDA/SCL and
 
 ## Arduino / ESP32 — UART frame decoding
 
-SDM10, SDM20 and SDM50 default to **460800 bps, 8N1, 3.3 V TTL UART** (confirm against the current datasheet for your lot) and stream 4-byte frames continuously after power-up:
+SDM10 (9 m DTOF), SDM20 and SDM50 default to **460800 bps, 8N1, 3.3 V TTL UART** (confirm against the current datasheet for your lot) and stream 4-byte frames continuously after power-up:
 
 | Byte | Meaning |
 |---|---|
