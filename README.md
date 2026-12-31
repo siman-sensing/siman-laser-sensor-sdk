@@ -5,7 +5,7 @@ distance sensor modules for AGV/AMR collision avoidance, UAV altitude hold, cran
 anti-collision, level and material monitoring, and industrial automation.
 
 - Website: https://simanlaser.com
-- Product index: https://simanlaser.com/collections/all
+- Product index: https://simanlaser.com/pages/products
 - Product manuals: https://simanlaser.com/pages/downloads
 - Contact: simanchuangan@gmail.com
 
