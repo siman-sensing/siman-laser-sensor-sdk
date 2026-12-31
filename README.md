@@ -101,7 +101,7 @@ and Pin 5 GPIO pulled up or floating to select I²C mode.
 Ready-to-run sketches:
 - [Arduino / ESP32 — SDM20 & SDM50](examples/i2c/sdm20_sdm50_i2c.ino)
 - [Arduino / ESP32 — SDAM](examples/i2c/sdam_i2c.ino)
-- [Raspberry Pi / Linux (smbus2)](examples/i2c/sdm20_sdm50_i2c.py)
+- [Raspberry Pi / Linux (smbus2)](examples/i2c/sdm20_sdm50_i2c.py)A complete Python UART reader is in `examples/uart/sdm10_sdm20_uart.py`.
 
 ### Arduino / ESP32 — SDM20 & SDM50
 
